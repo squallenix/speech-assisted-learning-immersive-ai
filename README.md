@@ -1,11 +1,31 @@
 # Local Study Companion (v1.0.0)
 
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Platform Windows](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+![Tests 130 passed](https://img.shields.io/badge/tests-130%20passed-brightgreen)
+
 A local-first Windows desktop voice and text technical study companion built to challenge your understanding of technical topics, ground corrections in your local study materials, optionally verify claims via web/academic research or a cloud advisor, and export source-linked Markdown notes.
 
 - **Local-first by default:** All final user-facing answers (spoken and transcript) are generated locally through LM Studio. Cloud advisory and external search are strictly off by default and require explicit opt-in.
 - **Workspace-local resources:** All pip caches, model caches (`HF_HOME`, `FASTEMBED_CACHE_PATH`, `XDG_CACHE_HOME`, `TORCH_HOME`), STT/TTS/embedding/VAD weights (`models/`), temporary SAPI WAVs (`.cache/tmp`), debug WAVs (`study_data/audio_debug/`), SQLite DB (`study_data/app.sqlite3`), ChromaDB index (`study_data/vector_index/`), exported notes (`study_data/generated_notes/`), and benchmarks (`study_data/benchmarks/`) live inside this workspace directory instead of `C:\Users`.
-- **Target environment:** Windows 64-bit, Python 3.12, NVIDIA RTX 5060 (8 GB VRAM), 16 GB RAM, SSD.
-- **Specs & roadmap:** See [Local_Study_Companion_Build_Spec.md](Local_Study_Companion_Build_Spec.md) and [voice-assistant-upgrade-roadmap-2026.md](voice-assistant-upgrade-roadmap-2026.md).
+- **Target environment:** Windows 64-bit, Python 3.12, 8 GB+ VRAM GPU recommended for local LLMs (tested on NVIDIA RTX 5060, 16 GB RAM, SSD).
+- **Specs, roadmap & changelog:** See [Local_Study_Companion_Build_Spec.md](Local_Study_Companion_Build_Spec.md), [voice-assistant-upgrade-roadmap-2026.md](voice-assistant-upgrade-roadmap-2026.md), and [CHANGELOG.md](CHANGELOG.md).
+
+## Installation from Source
+
+```powershell
+git clone https://github.com/squallenix/speech-assisted-learning-immersive-ai.git
+cd speech-assisted-learning-immersive-ai
+
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e ".[all,dev]"
+
+copy .env.example .env
+```
+
+> **Note:** On Windows, `.\run_companion.cmd` and `.\run_companion.ps1` automatically keep caches, model downloads, and temp files inside the workspace folder.
 
 ## Quick Launch (Windows)
 
@@ -30,7 +50,7 @@ A local-first Windows desktop voice and text technical study companion built to 
 - **Minimal dark layout (`1140 × 700` launch, `900 × 580` min):** Neutral carbon surfaces (`#0E0E10`–`#25252B`), rounded pill controls (`ui/carbon_studio.qss`, `ui/theme.py`), and workspace-local Lucide SVG icons (`ui/icons/`, rendered at 2× HiDPI via `ui/icons.py`).
 - **Collapsible workspace panels:** Far-left icon rail, collapsible left **Sessions / Knowledge** sidebar (hamburger toggle), hideable **Knowledge** stack (header eye-off icon or menu toggle), and collapsible right **Studio Inspector** (`Sources`, `Overview`, `Diagnostics` with live `Pipeline` latency strip, `Notes`).
 - **Persistent state:** All menu choices, study/inference modes, selected model, sidebar/inspector/Knowledge Stack visibility, active tab, active topic, toggles (`TTS`, `Edit before send`, `Broaden search`), window size, and Settings values are persisted in SQLite (`ui.*`, `voice.*`, `local.*`, `cloud.*`, `search.*`). API keys are stored exclusively in Windows Credential Manager via `keyring` (never SQLite).
-- **Unified composer:** Push-to-talk `Speak (Ctrl+Space)` button with active vermilion listening strip (`Edit before send` + live mic meter + `Stop`), `Mic ready` / rejection status badge, `Web` and `TTS` pill toggles, and `Tools ▾` menu (`Search Web...`, `Fetch Public URL...`, `Ask Exam Question`, `Verify with Cloud Advisor`).
+- **Unified composer & per-chat replay:** Push-to-talk `Speak (Ctrl+Space)` button with active vermilion listening strip (`Edit before send` + live mic meter + `Stop`), `Mic ready` / rejection status badge, `Web` and `TTS` pill toggles, `Tools ▾` menu (`Search Web...`, `Fetch Public URL...`, `Ask Exam Question`, `Verify with Cloud Advisor`), and an inline **`▶ Re-hear voice` / `■ Stop voice`** button beneath every Tutor reply (via `QTextBrowser` + `VoicePipeline.speak_text()`, works on current and past sessions even when `TTS: Off`).
 - **5-tab Settings dialog:** `Local LLM`, `Voice & Audio` (non-editable dropdown populated with all **54** Kokoro voices from `models/kokoro/voices-v1.0.bin`), `Cloud & Privacy`, `Vocabulary` (user-confirmed terms, aliases & spoken-only TTS overrides), and `Storage & Advanced`.
 
 ### Voice, VAD, Vocabulary & Prosody Pipeline (`services/`)
@@ -97,7 +117,7 @@ ui/
 scripts/
   doctor.py, download_voice_models.py, benchmark.py
 tests/
-  test_*.py                 # 129 automated tests (UI, search, voice, prosody, normalizer, RAG, SSRF)
+  test_*.py                 # 130 automated tests (UI, replay, search, voice, prosody, normalizer, RAG, SSRF)
 ```
 
 ## Evaluation & Benchmarking
@@ -136,13 +156,13 @@ Copy `.env.example` beside `LocalStudyCompanion.exe` as `.env` and point `STUDY_
 | ddgs / trafilatura | 9.16.1 / 2.4.0 | Optional fallback web search & extraction |
 | SQLite | 3.45.3 | `journal_mode=wal` + `FTS5` (migrations `0001`–`0002`) |
 | openai / httpx / keyring | 3.76.1 / 0.29.0 / 25.7.0 | Local/cloud clients, academic APIs, OS Credential Manager |
-| pytest / pytest-asyncio | 9.2.0 / 1.5.0 | **129/129 automated tests passing** |
+| pytest / pytest-asyncio | 9.2.0 / 1.5.0 | **130/130 automated tests passing** |
 
 ## Implementation Checklist
 
 - [x] **M0–M6 Core:** Local LM Studio streaming, CPU voice pipeline, topic-scoped hybrid RAG, SSRF-safe web research, Markdown exports, misconceptions, optional cloud advisor with `PrivacyGuard`, context compaction, and benchmark harness.
 - [x] **Voice & Search Roadmap Upgrades:** Silero VAD v6 ONNX + pre-roll + adaptive endpointing, dynamic hotwords & entity resolution, spoken-only pronunciation overrides, tone-aware prosody & click-free audio polish, clipping diagnostics, multilingual STT option, free academic APIs (`arXiv`, `OpenAlex`, `Crossref`), optional `Tavily`/`Brave`/`SearXNG`, SQLite TTL cache & circuit breaker.
-- [x] **UI, Persistence & Normalization Polish:** Carbon Studio redesign (`1140 × 700` compact launch, rounded pills, 23 Lucide SVG icons, hideable Knowledge Stack, 54-voice Kokoro dropdown, Vocabulary tab), full SQLite UI/menu/settings persistence, LaTeX/Markdown/TTS normalization, and streaming header glue fix.
+- [x] **UI, Persistence, Replay & Normalization Polish:** Carbon Studio redesign (`1140 × 700` compact launch, rounded pills, 23 Lucide SVG icons, hideable Knowledge Stack, 54-voice Kokoro dropdown, Vocabulary tab), full SQLite UI/menu/settings persistence, LaTeX/Markdown/TTS normalization, streaming header glue fix, and inline per-chat **`▶ Re-hear voice` / `■ Stop voice`** replay.
 
 ## Verified Live Checks
 
@@ -150,3 +170,9 @@ Copy `.env.example` beside `LocalStudyCompanion.exe` as `.env` and point `STUDY_
 - Live academic search: `ArxivSearchProvider` and `OpenAlexSearchProvider` returned real papers and abstracts with zero API keys.
 - Live OpenRouter cloud advisor health & advisory verified (`nvidia/nemotron-3.5-super-vl:free`).
 - Run `scripts/benchmark.py --mode local` or `--mode hybrid` when you want full hardware/quality benchmark reports in `study_data/benchmarks/`.
+
+## Contributing, Security & License
+
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Security & Privacy:** Report vulnerabilities privately via GitHub Security Advisories — see [SECURITY.md](SECURITY.md).
+- **License:** Released under the [MIT License](LICENSE). Third-party asset and dependency licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

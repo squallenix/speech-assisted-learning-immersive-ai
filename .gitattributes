@@ -1,0 +1,32 @@
+# Auto detect text files and normalize line endings
+* text=auto
+
+# Keep source, docs, SQL, QSS, SVG, and config files LF
+*.py text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.qss text eol=lf
+*.svg text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.example text eol=lf
+
+# Windows launchers must use CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.bin binary
+*.onnx binary
+*.wav binary
+*.mp3 binary
+*.flac binary
+*.pdf binary
+*.zip binary
