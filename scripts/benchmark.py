@@ -22,7 +22,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import psutil
+try:
+    import psutil
+except ImportError:  # pragma: no cover - optional memory telemetry
+    psutil = None  # type: ignore[assignment]
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
@@ -109,8 +112,10 @@ async def run_benchmark(
 
     simulated = mode == "fake"
     config = load_config()
-    proc = psutil.Process()
-    peak_rss_mb = proc.memory_info().rss / (1024 * 1024)
+    proc = psutil.Process() if psutil is not None else None
+    peak_rss_mb: float | None = (
+        proc.memory_info().rss / (1024 * 1024) if proc is not None else None
+    )
 
     if simulated:
         local_provider: Any = FakeLLMProvider(model_id="fake-local-bench")
@@ -236,7 +241,9 @@ async def run_benchmark(
             if predicted == "insufficient_evidence":
                 abstention_correct += 1
 
-        peak_rss_mb = max(peak_rss_mb, proc.memory_info().rss / (1024 * 1024))
+        if proc is not None:
+            cur_rss = proc.memory_info().rss / (1024 * 1024)
+            peak_rss_mb = cur_rss if peak_rss_mb is None else max(peak_rss_mb, cur_rss)
         details.append(
             {
                 "claim_id": item["claim_id"],
@@ -277,7 +284,7 @@ async def run_benchmark(
         "total_latency_p95_ms": _percentile(totals, 95),
         "cloud_wait_p50_ms": _percentile(cloud_waits, 50),
         "mean_tokens_per_sec": round(sum(tps_values) / len(tps_values), 2) if tps_values else None,
-        "peak_rss_mb": round(peak_rss_mb, 2),
+        "peak_rss_mb": round(peak_rss_mb, 2) if peak_rss_mb is not None else None,
         "gpu_vram": _sample_gpu_vram_mb(),
         "details": details,
     }
